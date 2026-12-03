@@ -126,6 +126,35 @@ impl BitOr for SizeHint {
 
 #[doc(hidden)]
 #[macro_export]
+macro_rules! __state_type {
+	($type:ty, $substrate:ty,) => {
+		$type
+	};
+}
+
+#[doc(hidden)]
+#[macro_export]
+/// `mut`<sup>?</sup>,
+/// `&T` or `&mut T`.
+macro_rules! __state_value {
+	(($($value:tt)*), $substrate:ty,) => {
+		$($value)*
+	};
+}
+
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __state_access {
+	($ptr:expr, $substrate:ty, $guarding_borrow:expr,,) => {
+		unsafe { $crate::__::co_borrow($guarding_borrow, $ptr) }
+	};
+	($ptr:expr, $substrate:ty, $guarding_borrow:expr, mut,) => {
+		unsafe { $crate::__::co_borrow_mut($guarding_borrow, $ptr) }
+	};
+}
+
+#[doc(hidden)]
+#[macro_export]
 macro_rules! __pin_type {
 	($type:ty, $substrate:ty,) => {
 		$type

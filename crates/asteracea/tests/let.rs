@@ -51,4 +51,12 @@ asteracea::components! {
 		}]
 		"{}, {}, {}, {}"[computed.get(), distinct.get(), cyclic.get(), uncached.get()];
 	}
+
+	pub Test2[maybe: bool] => {
+		[if] maybe {
+			let _a: char = use state!('a');
+		} else {
+			let mut _b: char = use state!('b');
+		}
+	}
 }
