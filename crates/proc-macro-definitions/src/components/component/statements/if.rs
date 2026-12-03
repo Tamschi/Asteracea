@@ -1,9 +1,12 @@
-use loess::{grammar, quote_into_mixed_site, scaffold::SquareBrackets};
+use loess::{
+	grammar, quote_into_mixed_site,
+	scaffold::{Parentheses, SquareBrackets},
+};
 use loess_rust::{
 	attributes::OuterAttribute,
 	ident::Identifier,
 	lex::{
-		keywords::{Else, If},
+		keywords::{self, Else},
 		token::punct::Colon,
 	},
 };
@@ -13,12 +16,102 @@ use proc_macro2::{Group, TokenStream};
 use crate::components::component::statements::{StatementImpl, block::Block};
 
 grammar! {
-	pub struct BracketIf: PeekFrom, PopFrom {
-		bracket_if: SquareBrackets<If>,
+	pub enum If: PeekFrom, PopFrom {
+		BracketIf(BracketIf),
+		ParenIf(ParenIf),
+	} else unreachable!() as &str;
+
+	struct BracketIf: PeekFrom, PopFrom {
+		bracket_if: SquareBrackets<keywords::If>,
 		conditions: ExpressionExceptStructExpression, //TODO: Use proper `Conditions`.
 		then: Block,
 		r#else: Option<(Else, Block)>,
+	}
 
+	struct ParenIf: PeekFrom, PopFrom {
+		bracket_if: Parentheses<keywords::If>,
+		conditions: ExpressionExceptStructExpression, //TODO: Use proper `Conditions`.
+		then: Block,
+		r#else: Option<(Else, Block)>,
+	}
+}
+
+impl StatementImpl for If {
+	fn hint_size(
+		&self,
+		root: &TokenStream,
+		substrate: &Group,
+		content_parent: &TokenStream,
+		attrs: &[OuterAttribute],
+		tokens: &mut TokenStream,
+	) {
+		match self {
+			If::BracketIf(b) => b.hint_size(root, substrate, content_parent, attrs, tokens),
+			If::ParenIf(p) => p.hint_size(root, substrate, content_parent, attrs, tokens),
+		};
+	}
+
+	fn boxed_emit(
+		self: Box<Self>,
+		root: &TokenStream,
+		substrate: &Group,
+		content_parent: &TokenStream,
+		additional_field_attrs: &[&OuterAttribute],
+		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
+		attrs: &[OuterAttribute],
+		init_proc: &mut TokenStream,
+		init_guards: &mut Vec<Identifier>,
+		render_proc: &mut TokenStream,
+	) {
+		self.emit(
+			root,
+			substrate,
+			content_parent,
+			additional_field_attrs,
+			fields,
+			attrs,
+			init_proc,
+			init_guards,
+			render_proc,
+		);
+	}
+
+	fn emit(
+		self,
+		root: &TokenStream,
+		substrate: &Group,
+		content_parent: &TokenStream,
+		additional_field_attrs: &[&OuterAttribute],
+		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
+		attrs: &[OuterAttribute],
+		init_proc: &mut TokenStream,
+		init_guards: &mut Vec<Identifier>,
+		render_proc: &mut TokenStream,
+	) {
+		match self {
+			If::BracketIf(b) => b.emit(
+				root,
+				substrate,
+				content_parent,
+				additional_field_attrs,
+				fields,
+				attrs,
+				init_proc,
+				init_guards,
+				render_proc,
+			),
+			If::ParenIf(p) => p.emit(
+				root,
+				substrate,
+				content_parent,
+				additional_field_attrs,
+				fields,
+				attrs,
+				init_proc,
+				init_guards,
+				render_proc,
+			),
+		}
 	}
 }
 
@@ -151,5 +244,58 @@ impl StatementImpl for BracketIf {
 				}
 			)?;
 		});
+	}
+}
+
+impl StatementImpl for ParenIf {
+	fn hint_size(
+		&self,
+		root: &TokenStream,
+		substrate: &Group,
+		content_parent: &TokenStream,
+		attrs: &[OuterAttribute],
+		tokens: &mut TokenStream,
+	) {
+		todo!("According to branch.")
+	}
+
+	fn boxed_emit(
+		self: Box<Self>,
+		root: &TokenStream,
+		substrate: &Group,
+		content_parent: &TokenStream,
+		additional_field_attrs: &[&OuterAttribute],
+		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
+		attrs: &[OuterAttribute],
+		init_proc: &mut TokenStream,
+		init_guards: &mut Vec<Identifier>,
+		render_proc: &mut TokenStream,
+	) {
+		self.emit(
+			root,
+			substrate,
+			content_parent,
+			additional_field_attrs,
+			fields,
+			attrs,
+			init_proc,
+			init_guards,
+			render_proc,
+		);
+	}
+
+	fn emit(
+		self,
+		root: &TokenStream,
+		substrate: &Group,
+		content_parent: &TokenStream,
+		additional_field_attrs: &[&OuterAttribute],
+		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
+		attrs: &[OuterAttribute],
+		init_proc: &mut TokenStream,
+		init_guards: &mut Vec<Identifier>,
+		render_proc: &mut TokenStream,
+	) {
+		todo!("`(if)` state managements")
 	}
 }
