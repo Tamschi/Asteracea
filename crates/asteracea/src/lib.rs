@@ -50,10 +50,6 @@ pub use try_lazy_init;
 pub mod component;
 pub mod substrate;
 
-#[cfg(doctest)]
-#[doc = include_str!("../README.md")]
-mod readme {}
-
 //pub mod components; //TODO
 pub mod include;
 // pub mod services; //TODO

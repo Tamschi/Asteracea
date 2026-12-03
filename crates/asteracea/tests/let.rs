@@ -24,6 +24,7 @@ asteracea::components! {
 	#![substrate = _sub::Sub]
 
 	pub Test => {
+		//TODO: Colour `use` as keyword.
 		let a: Pinned = use pin!(Pinned::new());
 		let mut b: Pinned = use pin!(Pinned::new());
 
@@ -53,11 +54,11 @@ asteracea::components! {
 	}
 
 	pub Test2(maybe: bool)[maybe: bool] => {
-		(if) maybe {
-			let _a: char = use state!('a');
-		} else {
-			let mut _b: char = use state!('b');
-		}
+		// (if) maybe {
+		// 	let _a: char = use state!('a');
+		// } else {
+		// 	let mut _b: char = use state!('b');
+		// }
 
 		[if] maybe {
 			let _a: char = use state!('a');

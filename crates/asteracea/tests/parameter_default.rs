@@ -1,7 +1,10 @@
-asteracea::component! {
-	pub Greeting()(
-		user: &'bump str = "and welcome to web gardening"
-	) -> Sync
+#![cfg(false)]
+use std::ops::Sub;
 
-	!"Hello, {}!"(user)
+asteracea::components! {
+	#![substrate = Sub]
+
+	pub Greeting[
+		user: &str = "and welcome to web gardening"
+	] => "Hello, {}!"[user];
 }

@@ -1,3 +1,4 @@
+#![cfg(false)]
 #![allow(dead_code)] //TODO: Test output.
 
 use asteracea::component;

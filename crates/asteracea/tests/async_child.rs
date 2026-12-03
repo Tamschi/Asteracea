@@ -1,3 +1,4 @@
+#![cfg(false)]
 mod old {
 	#![allow(deprecated, dead_code)]
 

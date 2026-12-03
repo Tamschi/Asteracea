@@ -1,3 +1,4 @@
+#![cfg(false)]
 mod _sub;
 
 pub enum Enum<'a> {

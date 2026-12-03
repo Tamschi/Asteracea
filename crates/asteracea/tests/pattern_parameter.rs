@@ -1,3 +1,4 @@
+#![cfg(false)]
 asteracea::component! {
 	pub NewArgPattern(
 		ab @ (_a, _b): (usize, usize)

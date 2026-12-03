@@ -103,7 +103,6 @@ impl StatementImpl for BracketMatch {
 			{#for attr in attrs { {#(attr)} }}
 			<{#(content_parent)} as {#root}::ContentParentOf<'_, {#(substrate)}, _>>::on_rendered(
 				&mut acc,
-				ctx,
 				{
 					let mut acc;
 					{#(r#match, scrutinee)} {#located_at(body_span.join()) {{
@@ -119,11 +118,14 @@ impl StatementImpl for BracketMatch {
 							{#(pattern, guard, &fat_arrow)}
 							{#located_at(fat_arrow.eq.span().join(fat_arrow.gt.span()).unwrap_or_else(|| fat_arrow.gt.span())) {{
 								{
-									acc = <Self as {#root}::ContentParent<'r, {#(substrate)}>>::start_accumulation({#({
-										let mut tokens = TokenStream::new();
-										statement.hint_size(root, substrate, content_parent, &mut tokens);
-										tokens
-									})});
+									acc = <Self as {#root}::ContentParent<'r, {#(substrate)}>>::start_accumulation(
+										{#({
+											let mut tokens = TokenStream::new();
+											statement.hint_size(root, substrate, content_parent, &mut tokens);
+											tokens
+										})},
+										{#root}::reborrow(&mut ctx),
+									);
 									{#({
 										let mut render_proc = TokenStream::new();
 										statement.emit(
@@ -143,8 +145,9 @@ impl StatementImpl for BracketMatch {
 							{#(comma)}
 						}}
 					}}}
-					<Self as {#root}::ContentParent<'r, {#(substrate)}>>::finalize_accumulation(acc, ctx)?
-				}
+					<Self as {#root}::ContentParent<'r, {#(substrate)}>>::finalize_accumulation(acc, {#root}::reborrow(&mut ctx))?
+				},
+				{#root}::reborrow(&mut ctx),
 			)?;
 		});
 	}

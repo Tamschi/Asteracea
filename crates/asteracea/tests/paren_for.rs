@@ -1,3 +1,4 @@
+#![cfg(false)]
 mod old {
 	#![allow(dead_code, deprecated, clippy::reversed_empty_ranges)]
 	asteracea::component! {

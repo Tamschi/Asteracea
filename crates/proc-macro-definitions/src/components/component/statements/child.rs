@@ -160,14 +160,13 @@ impl StatementImpl for Child {
 				init_guards.push(guard.clone());
 				guard
 			})} = {
-				let mut deps = {#root}::Clone::clone(&*deps);
 				let child_init = {
 					{#(&as_init)}::init(
-						&mut deps,
-						ctx,
+						deps.as_dyn_mut(),
 						<{#(as_init)}::InitArgsBuilder as {#root}::Default>::default()
 							//TODO
 							.build(), //TODO: Should the build call go through a trait, too?
+						{#root}::reborrow(&mut ctx),
 					)
 				};
 				let child_guard = unsafe {
@@ -188,17 +187,17 @@ impl StatementImpl for Child {
 		quote_into_mixed_site!(span, root, render_proc, {
 			<{#(content_parent)} as {#root}::ContentParentOf<'_, {#(substrate)}, _>>::on_rendered(
 				&mut acc,
-				ctx,
 				{#(&as_render)}::render(
-					unsafe { {#root}::Pin::new_unchecked(&mut self.{#(field_name)}) },
-					ctx,
+					unsafe { {#root}::Pin::new_unchecked(&mut (*this).{#(field_name)}) },
 					<{#(&as_render)}::RenderArgsBuilder as {#root}::Default>::default()
 						//TODO
 						.build(),
 					<{#(as_render)}::RenderContentBuilder as {#root}::Default>::default()
 						//TODO
 						.build(),
-				)?
+					{#root}::reborrow(&mut ctx),
+				)?,
+				{#root}::reborrow(&mut ctx),
 			)?;
 			//TODO
 		});

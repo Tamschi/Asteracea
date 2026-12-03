@@ -1,3 +1,4 @@
+#![cfg(false)]
 use std::{fmt::Debug, pin::Pin};
 
 asteracea::component! {

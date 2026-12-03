@@ -1,6 +1,6 @@
-mod _sub;
+use asteracea::substrate::Substrate;
 
-use asteracea::Substrate;
+mod _sub;
 
 asteracea::components! {
 	#![substrate = _sub::Sub]

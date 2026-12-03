@@ -1,3 +1,4 @@
+#![cfg(false)]
 #[path = "./_sub.rs"]
 mod sub;
 

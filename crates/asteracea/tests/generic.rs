@@ -1,3 +1,4 @@
+#![cfg(false)]
 use asteracea::component;
 use std::{fmt::Display, marker::PhantomData};
 

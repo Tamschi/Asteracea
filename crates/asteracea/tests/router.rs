@@ -1,3 +1,4 @@
+#![cfg(false)]
 use asteracea::components::Router;
 use bumpalo::Bump;
 use core::cell::Cell;

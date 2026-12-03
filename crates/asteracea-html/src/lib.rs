@@ -2,7 +2,7 @@ use std::fmt::{self, Arguments, Write};
 
 use asteracea::{
 	SizeHint, components,
-	substrate::{Accumulation, Substrate, SubstrateOnRender},
+	substrate::{Accumulation, Context, Substrate, SubstrateOnRender},
 };
 use inherent_associated_types::associate;
 
@@ -19,11 +19,15 @@ impl Substrate for Html {
 impl<'r> Accumulation<'r> for Html {
 	type RenderAccumulatorDefault = ();
 
-	fn default_start_accumulation(_size_hint: SizeHint) -> Self::RenderAccumulatorDefault {}
+	fn default_start_accumulation(
+		_size_hint: SizeHint,
+		_ctx: <Self::RenderContext<'r> as Context>::Reborrowed<'_>,
+	) -> Self::RenderAccumulatorDefault {
+	}
 
 	fn default_finalize_accumulation(
 		acc: Self::RenderAccumulatorDefault,
-		_ctx: Self::RenderContext<'r>,
+		_ctx: <Self::RenderContext<'r> as Context>::Reborrowed<'_>,
 	) -> Result<Self::RenderTDefault<'r>, Self::RenderErrorDefault<'r>> {
 		Ok(acc)
 	}
@@ -33,8 +37,8 @@ impl<'r> SubstrateOnRender<'r, <Self as Accumulation<'r>>::RenderAccumulatorDefa
 	#[inline(always)]
 	fn on_rendered(
 		_acc: &mut <Self as Accumulation<'r>>::RenderAccumulatorDefault,
-		_ctx: Self::RenderContext<'_>,
 		_rendered: !,
+		_ctx: <Self::RenderContext<'_> as Context>::Reborrowed<'_>,
 	) -> Result<(), std::fmt::Error> {
 		Ok(())
 	}
@@ -44,8 +48,8 @@ impl<'r> SubstrateOnRender<'r, <Self as Accumulation<'r>>::RenderAccumulatorDefa
 	#[inline(always)]
 	fn on_rendered(
 		_acc: &mut <Self as Accumulation<'r>>::RenderAccumulatorDefault,
-		_ctx: Self::RenderContext<'_>,
 		_rendered: <Self as Substrate>::RenderTDefault<'r>,
+		_ctx: <Self::RenderContext<'_> as Context>::Reborrowed<'_>,
 	) -> Result<(), std::fmt::Error> {
 		Ok(())
 	}
@@ -57,8 +61,8 @@ impl<'r> SubstrateOnRender<'r, <Self as Accumulation<'r>>::RenderAccumulatorDefa
 	#[inline(always)]
 	fn on_rendered(
 		_acc: &mut <Self as Accumulation<'r>>::RenderAccumulatorDefault,
-		ctx: Self::RenderContext<'_>,
 		rendered: Arguments<'_>,
+		ctx: <Self::RenderContext<'_> as Context>::Reborrowed<'_>,
 	) -> Result<(), fmt::Error> {
 		write!(ctx, "{}", rendered)
 	}
@@ -70,8 +74,8 @@ impl<'r> SubstrateOnRender<'r, <Self as Accumulation<'r>>::RenderAccumulatorDefa
 	#[inline(always)]
 	fn on_rendered(
 		_acc: &mut <Self as Accumulation<'r>>::RenderAccumulatorDefault,
-		ctx: Self::RenderContext<'_>,
 		rendered: &'_ str,
+		ctx: <Self::RenderContext<'_> as Context>::Reborrowed<'_>,
 	) -> Result<(), fmt::Error> {
 		write!(ctx, "{}", rendered)
 	}

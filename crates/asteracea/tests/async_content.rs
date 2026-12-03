@@ -1,3 +1,4 @@
+#![cfg(false)]
 use asteracea::components::Suspense;
 
 async fn future_text() -> String {

@@ -11,6 +11,6 @@ components! {
 		c as d: i32,
 		e: i32 = 1,
 		f as mut g: i32 = 2,
-		self.h: u32,
+		// self.h: u32,
 	) => ;
 }

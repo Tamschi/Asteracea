@@ -7,7 +7,7 @@ use asteracea::{
 			Cell, CellCyclic, Computed, ComputedUncached, ComputedUncachedMut, Distinct,
 			SignalCellTypes, SignalTypes,
 		},
-		Accumulation, Substrate, SubstrateOnRender,
+		Accumulation, Context, Substrate, SubstrateOnRender,
 	},
 	SizeHint,
 };
@@ -44,13 +44,16 @@ impl From<!> for ErrorDefault {
 impl<'r> Accumulation<'r> for Sub {
 	type RenderAccumulatorDefault = ();
 
-	fn default_start_accumulation(_size_hint: SizeHint) -> Self::RenderAccumulatorDefault {
+	fn default_start_accumulation(
+		_size_hint: SizeHint,
+		_ctx: <Self::RenderContext<'r> as Context>::Reborrowed<'_>,
+	) -> Self::RenderAccumulatorDefault {
 		// Do nothing.
 	}
 
 	fn default_finalize_accumulation(
 		_acc: Self::RenderAccumulatorDefault,
-		_ctx: Self::RenderContext<'r>,
+		_ctx: <Self::RenderContext<'r> as Context>::Reborrowed<'_>,
 	) -> Result<Self::RenderTDefault<'r>, Self::RenderErrorDefault<'r>> {
 		// Do nothing.
 		Ok(())
@@ -60,8 +63,8 @@ impl<'r> Accumulation<'r> for Sub {
 impl<'r> SubstrateOnRender<'r, <Self as Accumulation<'r>>::RenderAccumulatorDefault, ()> for Sub {
 	fn on_rendered(
 		_acc: &'_ mut <Self as Accumulation<'r>>::RenderAccumulatorDefault,
-		_ctx: Self::RenderContext<'r>,
 		_rendered: (),
+		_ctx: <Self::RenderContext<'r> as Context>::Reborrowed<'_>,
 	) -> Result<(), ErrorDefault> {
 		Ok(())
 	}
@@ -70,8 +73,8 @@ impl<'r> SubstrateOnRender<'r, <Self as Accumulation<'r>>::RenderAccumulatorDefa
 impl<'r> SubstrateOnRender<'r, <Self as Accumulation<'r>>::RenderAccumulatorDefault, !> for Sub {
 	fn on_rendered(
 		_acc: &'_ mut <Self as Accumulation<'r>>::RenderAccumulatorDefault,
-		_ctx: Self::RenderContext<'r>,
 		_rendered: !,
+		_ctx: <Self::RenderContext<'r> as Context>::Reborrowed<'_>,
 	) -> Result<(), ErrorDefault> {
 		Ok(())
 	}
@@ -82,8 +85,8 @@ impl<'r> SubstrateOnRender<'r, <Self as Accumulation<'r>>::RenderAccumulatorDefa
 {
 	fn on_rendered(
 		_acc: &'_ mut <Self as Accumulation<'r>>::RenderAccumulatorDefault,
-		_ctx: Self::RenderContext<'r>,
 		_rendered: &'static str,
+		_ctx: <Self::RenderContext<'r> as Context>::Reborrowed<'_>,
 	) -> Result<(), ErrorDefault> {
 		Ok(())
 	}
@@ -95,8 +98,8 @@ impl<'r>
 {
 	fn on_rendered(
 		_acc: &'_ mut <Self as Accumulation<'r>>::RenderAccumulatorDefault,
-		_ctx: Self::RenderContext<'r>,
 		_rendered: fmt::Arguments<'r>,
+		_ctx: <Self::RenderContext<'r> as Context>::Reborrowed<'_>,
 	) -> Result<(), ErrorDefault> {
 		Ok(())
 	}

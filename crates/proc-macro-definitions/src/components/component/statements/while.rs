@@ -85,9 +85,8 @@ impl StatementImpl for BracketWhile {
 			{#for attr in attrs { {#(attr)} }}
 			<{#(content_parent)} as {#root}::ContentParentOf<'_, {#(substrate)}, _>>::on_rendered(
 				&mut acc,
-				ctx,
 				{
-					let mut acc = <Self as {#root}::ContentParent<'r, {#(substrate)}>>::start_accumulation({#root}::SizeHint::UNKNOWN);
+					let mut acc = <Self as {#root}::ContentParent<'r, {#(substrate)}>>::start_accumulation({#root}::SizeHint::UNKNOWN, {#root}::reborrow(&mut ctx));
 					{#(r#while, expression, {
 						let mut render_proc = TokenStream::new();
 						block.emit(
@@ -103,8 +102,9 @@ impl StatementImpl for BracketWhile {
 						);
 						render_proc
 					})}
-					<Self as {#root}::ContentParent<'r, {#(substrate)}>>::finalize_accumulation(acc, ctx)?
-				}
+					<Self as {#root}::ContentParent<'r, {#(substrate)}>>::finalize_accumulation(acc, {#root}::reborrow(&mut ctx))?
+				},
+				{#root}::reborrow(&mut ctx),
 			)?;
 		});
 	}

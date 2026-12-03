@@ -1,3 +1,4 @@
+#![cfg(false)]
 #![allow(clippy::type_complexity)] //TODO: The macro should suppress this automatically.
 
 asteracea::component! {

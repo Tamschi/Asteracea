@@ -47,7 +47,7 @@ pub use crate::{
 			Cell, CellCyclic, Computed, ComputedUncached, ComputedUncachedMut, Distinct,
 			SignalCellTypes, SignalTypes,
 		},
-		Accumulation, Substrate, SubstrateOnRender,
+		Accumulation, Context, Substrate, SubstrateOnRender,
 	},
 	SizeHint,
 };
@@ -211,3 +211,8 @@ pub unsafe fn co_borrow<'a, T: ?Sized, U>(_: &'a U, ptr: *const (impl 'a + Borro
 }
 
 pub struct GuardToken;
+
+#[inline(always)]
+pub fn reborrow<C: Context>(ctx: &mut C) -> C::Reborrowed<'_> {
+	ctx.reborrow()
+}

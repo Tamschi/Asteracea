@@ -7,10 +7,10 @@ pub mod bounds;
 
 /// Required for all substrates. Informs signatures.
 pub trait Substrate {
-	type InitContext<'i>; //TODO: `Context` trait
+	type InitContext<'i>: Context;
 	type InitErrorDefault<'i>;
 
-	type RenderContext<'r>; //TODO: `Context` trait
+	type RenderContext<'r>: Context;
 	type RenderTDefault<'r>;
 	type RenderErrorDefault<'r>;
 }
@@ -19,19 +19,65 @@ pub mod let_statements;
 
 pub trait Accumulation<'r>: Substrate {
 	type RenderAccumulatorDefault;
-	fn default_start_accumulation(size_hint: SizeHint) -> Self::RenderAccumulatorDefault;
+	fn default_start_accumulation(
+		size_hint: SizeHint,
+		ctx: <Self::RenderContext<'r> as Context>::Reborrowed<'_>,
+	) -> Self::RenderAccumulatorDefault;
 	fn default_finalize_accumulation(
 		acc: Self::RenderAccumulatorDefault,
-		ctx: Self::RenderContext<'r>,
+		ctx: <Self::RenderContext<'r> as Context>::Reborrowed<'_>,
 	) -> Result<Self::RenderTDefault<'r>, Self::RenderErrorDefault<'r>>;
 }
 
 pub trait SubstrateOnRender<'r, RenderAccumulator, T>: Substrate {
 	fn on_rendered(
 		acc: &'_ mut RenderAccumulator,
-		ctx: Self::RenderContext<'r>,
 		rendered: T,
+		ctx: <Self::RenderContext<'r> as Context>::Reborrowed<'_>,
 	) -> Result<(), Self::RenderErrorDefault<'r>>;
+}
+
+pub trait Context {
+	type Reborrowed<'a>
+	where
+		Self: 'a;
+	fn reborrow(&mut self) -> Self::Reborrowed<'_>;
+}
+
+impl<T: ?Sized> Context for &mut T {
+	type Reborrowed<'a>
+		= &'a mut T
+	where
+		Self: 'a;
+
+	#[inline(always)]
+	fn reborrow(&mut self) -> Self::Reborrowed<'_> {
+		self
+	}
+}
+
+impl<T: ?Sized> Context for &T {
+	type Reborrowed<'a>
+		= &'a T
+	where
+		Self: 'a;
+
+	#[inline(always)]
+	fn reborrow(&mut self) -> Self::Reborrowed<'_> {
+		self
+	}
+}
+
+impl Context for () {
+	type Reborrowed<'a>
+		= ()
+	where
+		Self: 'a;
+
+	#[inline(always)]
+	fn reborrow(&mut self) -> Self::Reborrowed<'_> {
+		*self
+	}
 }
 
 // /// Units are always supported, strictly via no-op accumulation.

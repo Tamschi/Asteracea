@@ -187,16 +187,18 @@ impl StatementImpl for BracketIf {
 			{#for attr in attrs { {#(attr)} }}
 			<{#(content_parent)} as {#root}::ContentParentOf<'_, {#(substrate)}, _>>::on_rendered(
 				&mut acc,
-				ctx,
 				{
 					//TODO?: Move the start of the accumulation into the branches to provide better size hints?
 					let mut acc;
 					{#(r#if, conditions)} {
-						acc = <Self as {#root}::ContentParent<'r, {#(substrate)}>>::start_accumulation({#({
+						acc = <Self as {#root}::ContentParent<'r, {#(substrate)}>>::start_accumulation(
+							{#({
 								let mut tokens = TokenStream::new();
 								then.hint_size(root, substrate, content_parent, attrs, &mut tokens);
 								tokens
-							})});
+							})},
+							{#root}::reborrow(&mut ctx),
+						);
 						{#({
 							let mut render_proc = TokenStream::new();
 							then.emit(
@@ -214,11 +216,14 @@ impl StatementImpl for BracketIf {
 						})}
 					} {#if let Some((r#else, else_block)) = (r#else) {
 						{#(r#else)} {
-							acc = <Self as {#root}::ContentParent<'r, {#(substrate)}>>::start_accumulation({#({
-								let mut tokens = TokenStream::new();
-								else_block.hint_size(root, substrate, content_parent, attrs, &mut tokens);
-								tokens
-							})});
+							acc = <Self as {#root}::ContentParent<'r, {#(substrate)}>>::start_accumulation(
+								{#({
+									let mut tokens = TokenStream::new();
+									else_block.hint_size(root, substrate, content_parent, attrs, &mut tokens);
+									tokens
+								})},
+								{#root}::reborrow(&mut ctx),
+							);
 							{#({
 								let mut render_proc = TokenStream::new();
 								else_block.emit(
@@ -237,11 +242,15 @@ impl StatementImpl for BracketIf {
 						}
 					} else {
 						else {
-							acc = <Self as {#root}::ContentParent<'r, {#(substrate)}>>::start_accumulation({#root}::SizeHint::ZERO);
+							acc = <Self as {#root}::ContentParent<'r, {#(substrate)}>>::start_accumulation(
+								{#root}::SizeHint::ZERO,
+								{#root}::reborrow(&mut ctx),
+							);
 						}
 					}}
-					<Self as {#root}::ContentParent<'r, {#(substrate)}>>::finalize_accumulation(acc, ctx)?
-				}
+					<Self as {#root}::ContentParent<'r, {#(substrate)}>>::finalize_accumulation(acc, {#root}::reborrow(&mut ctx))?
+				},
+				{#root}::reborrow(&mut ctx),
 			)?;
 		});
 	}

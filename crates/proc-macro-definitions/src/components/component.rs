@@ -340,8 +340,8 @@ impl Component {
 
 						fn {#(init)}(
 							deps: &'i mut {#root}::Waypoint<'i, dyn {#root}::Repository>,
-							ctx: <{#(substrate)} as {#root}::Substrate>::InitContext<'i>,
 							args: <Self as {#root}::Init<'i, 'r, {#(substrate)}>>::InitArgs,
+							mut ctx: <{#(substrate)} as {#root}::Substrate>::InitContext<'i>,
 						) -> impl 'i + {#root}::PinInit<
 							Self,
 							<Self as {#root}::Init<'i, 'r, {#(substrate)}>>::Error,
@@ -434,10 +434,10 @@ impl Component {
 										}}
 										{#let _ = assert_eq!(dep_field_names.count(), 0);}
 
-										let deps = &mut deps.new::<Self, _>((
-											//TODO: Provide injectables.
-										));
 									}}
+									let deps = &mut deps.new::<Self, _>((
+										//TODO: Provide injectables.
+									));
 
 									{#(init_proc)}
 									{#root}::Ok({#root}::forget((
@@ -507,9 +507,9 @@ impl Component {
 
 					fn {#(render)}(
 						self: {#root}::Pin<&'r mut Self>,
-						ctx: <{#(substrate)} as {#root}::Substrate>::RenderContext<'r>,
 						args: <Self as {#root}::Render<'r, {#(substrate)}>>::RenderArgs,
 						content: <Self as {#root}::Render<'r, {#(substrate)}>>::RenderContent,
+						mut ctx: <{#(substrate)} as {#root}::Substrate>::RenderContext<'r>,
 					) -> {#root}::Result<
 						<Self as {#root}::Render<'r, {#(substrate)}>>::RenderT,
 						<Self as {#root}::Render<'r, {#(substrate)}>>::Error,
@@ -554,9 +554,9 @@ impl Component {
 							}}
 						}}
 
-						let mut acc = <Self as {#root}::ContentParent<'r, {#(substrate)}>>::start_accumulation({#(body_size_hint)});
+						let mut acc = <Self as {#root}::ContentParent<'r, {#(substrate)}>>::start_accumulation({#(body_size_hint)}, {#root}::reborrow(&mut ctx));
 						{#(render_proc)}
-						<Self as {#root}::ContentParent<'r, {#(substrate)}>>::finalize_accumulation(acc, ctx)
+						<Self as {#root}::ContentParent<'r, {#(substrate)}>>::finalize_accumulation(acc, {#root}::reborrow(&mut ctx))
 					}
 				}
 
@@ -568,14 +568,17 @@ impl Component {
 					type RenderAccumulator = <{#(substrate)} as {#root}::Accumulation<'r>>::RenderAccumulatorDefault;
 
 					#[inline(always)]
-					fn start_accumulation(size_hint: {#root}::SizeHint) -> Self::RenderAccumulator {
-						<{#(substrate)} as {#root}::Accumulation<'r>>::default_start_accumulation(size_hint)
+					fn start_accumulation(
+						size_hint: {#root}::SizeHint,
+						ctx: <<{#(substrate)} as {#root}::Substrate>::RenderContext<'r> as {#root}::Context>::Reborrowed<'_>,
+					) -> Self::RenderAccumulator {
+						<{#(substrate)} as {#root}::Accumulation<'r>>::default_start_accumulation(size_hint, ctx)
 					}
 
 					#[inline(always)]
 					fn finalize_accumulation(
 						acc: Self::RenderAccumulator,
-						ctx: <{#(substrate)} as {#root}::Substrate>::RenderContext<'r>,
+						ctx: <<{#(substrate)} as {#root}::Substrate>::RenderContext<'r> as {#root}::Context>::Reborrowed<'_>,
 					) -> {#root}::Result<
 						<Self as {#root}::Render<'r, {#(substrate)}>>::RenderT,
 						<Self as {#root}::Render<'r, {#(substrate)}>>::Error,
@@ -597,10 +600,10 @@ impl Component {
 					#[inline(always)]
 					fn on_rendered(
 						acc: &'_ mut <Self as {#root}::ContentParent<'r, {#(substrate)}>>::RenderAccumulator,
-						ctx: <{#(substrate)} as {#root}::Substrate>::RenderContext<'r>,
 						rendered: T,
+						ctx: <<{#(substrate)} as {#root}::Substrate>::RenderContext<'r> as {#root}::Context>::Reborrowed<'_>,
 					) -> {#root}::Result<(), <Self as {#root}::Render<'r, {#(substrate)}>>::Error> {
-						<{#(substrate)} as {#root}::SubstrateOnRender<'r, <Self as {#root}::ContentParent<'r, {#(substrate)}>>::RenderAccumulator, T>>::on_rendered(acc, ctx, rendered)
+						<{#(substrate)} as {#root}::SubstrateOnRender<'r, <Self as {#root}::ContentParent<'r, {#(substrate)}>>::RenderAccumulator, T>>::on_rendered(acc, rendered, ctx)
 					}
 				}
 			}}

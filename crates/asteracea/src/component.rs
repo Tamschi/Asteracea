@@ -6,7 +6,10 @@ use std::{future::Future, pin::Pin};
 use pinned_init::PinInit;
 use rhizome::{Repository, Waypoint};
 
-use crate::{substrate::Substrate, SizeHint};
+use crate::{
+	substrate::{Context, Substrate},
+	SizeHint,
+};
 
 #[doc(inline)]
 /// `let pattern: Type = use mode!(…);` statements.
@@ -73,8 +76,8 @@ pub trait Init<'i, 'r, S: Substrate>: Render<'r, S> {
 
 	fn init(
 		deps: &'i mut Waypoint<'i, dyn Repository>,
-		ctx: S::InitContext<'i>,
 		args: Self::InitArgs,
+		ctx: S::InitContext<'i>,
 	) -> impl 'i + PinInit<Self, <Self as Init<'i, 'r, S>>::Error>;
 }
 
@@ -85,8 +88,8 @@ pub trait InitAsync<'i, 'r, S: Substrate>: Render<'r, S> {
 
 	fn init_async(
 		deps: &'i mut Waypoint<'i, dyn Repository>,
-		ctx: S::InitContext<'i>,
 		args: Self::InitArgs,
+		ctx: S::InitContext<'i>,
 	) -> impl 'i + Future<Output = impl 'i + PinInit<Self, <Self as InitAsync<'i, 'r, S>>::Error>>;
 }
 
@@ -100,9 +103,9 @@ pub trait Render<'r, S: Substrate> {
 
 	fn render(
 		self: Pin<&'r mut Self>,
-		ctx: S::RenderContext<'r>,
 		args: Self::RenderArgs,
 		content: Self::RenderContent,
+		ctx: S::RenderContext<'r>,
 	) -> Result<Self::RenderT, Self::Error>;
 }
 
@@ -110,17 +113,20 @@ pub trait Render<'r, S: Substrate> {
 pub trait ContentParent<'r, S: Substrate>: Render<'r, S> {
 	type RenderAccumulator;
 
-	fn start_accumulation(size_hint: SizeHint) -> Self::RenderAccumulator;
+	fn start_accumulation(
+		size_hint: SizeHint,
+		ctx: <S::RenderContext<'r> as Context>::Reborrowed<'_>,
+	) -> Self::RenderAccumulator;
 	fn finalize_accumulation(
 		acc: Self::RenderAccumulator,
-		ctx: S::RenderContext<'r>,
+		ctx: <S::RenderContext<'r> as Context>::Reborrowed<'_>,
 	) -> Result<Self::RenderT, Self::Error>;
 }
 
 pub trait ContentParentOf<'r, S: Substrate, T>: ContentParent<'r, S> {
 	fn on_rendered(
 		acc: &'_ mut Self::RenderAccumulator,
-		ctx: S::RenderContext<'r>,
 		rendered: T,
+		ctx: <S::RenderContext<'r> as Context>::Reborrowed<'_>,
 	) -> Result<(), Self::Error>;
 }

@@ -160,10 +160,10 @@ impl StatementImpl for BracketBrace {
 			{#for attr in attrs { {#(attr)} }}
 			<{#(content_parent)} as {#root}::ContentParentOf<'_, {#(substrate)}, _>>::on_rendered(
 				&mut acc,
-				ctx,
 				{#located_at(inner_span.join()) {
 					{ {#(contents)} }
-				}}
+				}},
+				{#root}::reborrow(&mut ctx),
 			)?;
 		})
 	}

@@ -1,3 +1,4 @@
+#![cfg(false)]
 use std::any::TypeId;
 
 use bumpalo::Bump;

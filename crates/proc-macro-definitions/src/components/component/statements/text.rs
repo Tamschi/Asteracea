@@ -94,14 +94,14 @@ impl StatementImpl for Text {
 			{#for attr in attrs { {#(attr)} }}
 			<{#(content_parent)} as {#root}::ContentParentOf<'_, {#(substrate)}, _>>::on_rendered(
 				&mut acc,
-				ctx,
 				{#if let Some(format_args) = format_args {
 					{#located_at(format_args.span.join()) {
 						{#root}::format_args!({#(literal)}, {#(format_args.contents)})
 					}}
 				} else {
 					{#(literal)}
-				}}
+				}},
+				{#root}::reborrow(&mut ctx),
 			)?{#(semi)}
 		});
 	}
