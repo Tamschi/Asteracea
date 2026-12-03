@@ -9,9 +9,9 @@ use rhizome::{Repository, Waypoint};
 use crate::{substrate::Substrate, SizeHint};
 
 #[doc(inline)]
-/// `let pattern: Type = @mode!(…);` statements.
+/// `let pattern: Type = use mode!(…);` statements.
 ///
-/// These statements persist values in some shape or form
+/// These statements persist resources in some shape or form
 /// (depending on the chosen `mode` macro below) and bind it in
 /// [`Init::init`]/[`InitAsync::init_async`] and/or [`Render::render`].
 ///
@@ -39,8 +39,8 @@ use crate::{substrate::Substrate, SizeHint};
 /// 	#![substrate = Sub]
 ///
 /// 	Test => {
-/// 		let a = @pin!(Pinned::new());
-/// 		let mut b = @pin!(Pinned::new());
+/// 		let a: Pinned = use pin!(Pinned::new());
+/// 		let mut b: Pinned = use pin!(Pinned::new());
 ///
 /// 		({
 /// 			// In `init`.
@@ -58,9 +58,12 @@ use crate::{substrate::Substrate, SizeHint};
 /// }
 /// ```
 ///
-/// To create plain bindings and variables in `init` or `render`,
-/// instead use `(let) …;` or `[let] …;` statements, respectively,
-/// with usual Rust syntax.
+/// You can write `(let)` or `[let]` to bind the resource only in
+/// `init` or `render`, respectively.
+///
+/// To create plain bindings and variables in `init` and/or `render`,
+/// omit `use`. The type is optional, in that case. `let` without any
+/// brackets will insert the statement verbatim in both functions.
 pub use crate::__::let_macros::value as let_statements;
 
 pub trait Init<'i, 'r, S: Substrate>: Render<'r, S> {

@@ -24,15 +24,15 @@ asteracea::components! {
 	#![substrate = _sub::Sub]
 
 	pub Test => {
-		let a: Pinned = @pin!(Pinned::new());
-		let mut b: Pinned = @pin!(Pinned::new());
+		let a: Pinned = use pin!(Pinned::new());
+		let mut b: Pinned = use pin!(Pinned::new());
 
-		(let) cell = @cell!(0);
-		[let] cyclic: i32 = @cell_cyclic!(move |_weak| cell.get());
-		let computed: i32 = @computed!(|| cell.use.get());
-		[let] distinct: i32 = @distinct!(|| cell.use.get());
-		[let] uncached: i32 = @computed_uncached!(|| computed.use.get());
-		(let) uncached_mut = @computed_uncached_mut!(|| cell.use.get());
+		(let) cell: i32 = use cell!(0);
+		[let] cyclic: i32 = use cell_cyclic!(move |_weak| cell.get());
+		let computed: i32 = use computed!(|| cell.use.get());
+		[let] distinct: i32 = use distinct!(|| cell.use.get());
+		[let] uncached: i32 = use computed_uncached!(|| computed.use.get());
+		(let) uncached_mut: i32 = use computed_uncached_mut!(|| cell.use.get());
 
 		({
 			// In `init`.

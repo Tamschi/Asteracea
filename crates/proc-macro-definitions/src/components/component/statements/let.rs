@@ -6,8 +6,8 @@ use loess_rust::{
 	attributes::OuterAttribute,
 	ident::Identifier,
 	lex::{
-		keywords::{self, Mut},
-		token::punct::{At, Colon, Eq, Not, Semi},
+		keywords::{self, Mut, Use},
+		token::punct::{Colon, Eq, Not, Semi},
 	},
 };
 use loess_rust_opaque::Type;
@@ -22,7 +22,7 @@ grammar! {
 		pattern: UpTo<ColonOrEq>,
 		r#type: Option<(Colon, Type)>, //TODO: (Try to) infer from expression if not given.
 		eq: Eq,
-		complex_macro: Option<(At, Ident, Not, Parentheses)>,
+		complex_macro: Option<(Use, Ident, Not, Parentheses)>,
 		rhs_rest: UpTo<Semi>,
 		semi: Semi,
 	}
@@ -125,15 +125,20 @@ impl StatementImpl for Let {
 
 		#[expect(unused_parens)]
 		let is_bracketed = matches!((r#let), Keyword::BracketedLet(_));
+		#[expect(unused_parens)]
+		let is_parenthesized = matches!((r#let), Keyword::ParenLet(_));
 
 		match (r#let, r#type, complex_macro) {
 			(
 				Keyword::Let(r#let)
 				| Keyword::BracketedLet(SquareBrackets {
 					contents: r#let, ..
+				})
+				| Keyword::ParenLet(Parentheses {
+					contents: r#let, ..
 				}),
 				Some((colon, r#type)),
-				Some((at, r#macro, not, Parentheses { span, contents })),
+				Some((r#use, r#macro, not, Parentheses { span, contents })),
 			) => {
 				let field_name = Ident::new(
 					&format!("__Asteracea__let_{}", fields.len()),
@@ -141,7 +146,7 @@ impl StatementImpl for Let {
 				);
 				fields.push((attrs.to_owned(), Identifier(field_name.clone()), colon, {
 					let mut tokens = TokenStream::new();
-					quote_into_mixed_site!(at.at.span(), root, &mut tokens, {
+					quote_into_mixed_site!(r#use.span(), root, &mut tokens, {
 						{#root}::let_macros::r#type::{#(&r#macro, &not)}(
 							{#({
 								let mut tokens = TokenStream::new();
@@ -159,7 +164,7 @@ impl StatementImpl for Let {
 					r#let.span().resolved_at(Span::mixed_site()),
 				));
 				init_guards.push(guard.clone());
-				quote_into_mixed_site!(at.at.span(), root, init_proc, {
+				quote_into_mixed_site!(r#use.span(), root, init_proc, {
 					let mut {#(&guard)} = {
 						let value {#(&eq)} {#root}::let_macros::value::{#(&r#macro, &not)}{#located_at(span.join()) { (
 							({#(contents)}),
@@ -177,48 +182,25 @@ impl StatementImpl for Let {
 					}}
 				});
 
-				quote_into_mixed_site!(at.at.span(), root, render_proc, {
-					let let_borrow_guard = ();
-					{#(r#let, &r#mut, pattern, eq)} {#root}::let_macros::access::{#(r#macro, not)}(
-						&raw mut *(&mut *this).{#(field_name)},
-						{#(substrate)},
-						&let_borrow_guard,
-						{#(r#mut)},
-					){#(semi)}
-				});
+				if !is_parenthesized {
+					quote_into_mixed_site!(r#use.span(), root, render_proc, {
+						let let_borrow_guard = ();
+						{#(r#let, &r#mut, pattern, eq)} {#root}::let_macros::access::{#(r#macro, not)}(
+							&raw mut *(&mut *this).{#(field_name)},
+							{#(substrate)},
+							&let_borrow_guard,
+							{#(r#mut)},
+						){#(semi)}
+					});
+				}
 			}
-			(
-				Keyword::ParenLet(Parentheses {
-					span: paren_span,
-					contents: r#let,
-				}),
-				r#type,
-				Some((at, r#macro, not, Parentheses { span, contents })),
-			) => {
-				//TODO: Redo this to `access`` the value off the stack (for consistent typing).
-				quote_into_mixed_site!(paren_span.join(), root, init_proc, {
-					{#(r#let, r#mut, pattern)}
-					{#if let Some((colon, r#type)) = r#type {
-						{#(colon)} &{#root}::let_macros::r#type::{#(&r#macro, &not)}(
-							{#({
-								let mut tokens = TokenStream::new();
-								r#type.clone().into_tokens(root, &mut tokens);
-								tokens
-							})},
-							{#(substrate)},
-						)
-					}}
-					{#(eq)}
-					&{#located_at(at.at.span()) {
-						{#root}::let_macros::value::{#(&r#macro, &not)}{#located_at(span.join()) { (
-							({#(contents)}),
-							{#(substrate)},
-						) }}
-					}}
-					{#(rhs_rest, semi)}
+			(Keyword::Let(r#let), r#type, None) => {
+				quote_into_mixed_site!((r#let).span(), root, init_proc, {
+					{#(&r#let, &r#mut, &pattern, &r#type, &eq, &rhs_rest, &semi)}
 				});
-
-				// Not rendered.
+				quote_into_mixed_site!((r#let).span(), root, render_proc, {
+					{#(r#let, r#mut, pattern, r#type, eq, rhs_rest, semi)}
+				});
 			}
 			(
 				Keyword::ParenLet(Parentheses {
