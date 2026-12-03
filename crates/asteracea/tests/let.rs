@@ -27,7 +27,7 @@ asteracea::components! {
 		let a: Pinned = @pin!(Pinned::new());
 		let mut b: Pinned = @pin!(Pinned::new());
 
-		(let) cell: i32 = @cell!(0);
+		(let) cell = @cell!(0);
 		[let] cyclic: i32 = @cell_cyclic!(move |_weak| cell.get());
 		let computed: i32 = @computed!(|| cell.use.get());
 		[let] distinct: i32 = @distinct!(|| cell.use.get());
