@@ -28,8 +28,7 @@ asteracea::components! {
 		let mut b: Pinned = @pin!(Pinned::new());
 
 		(let) cell: i32 = @cell!(0);
-		(let) cell_ = cell.to_owned(); //FIXME: Relax `cell_cyclic` bound in `flourish` to allow a simple borrow here.
-		[let] cyclic: i32 = @cell_cyclic!(move |_weak| cell_.get());
+		[let] cyclic: i32 = @cell_cyclic!(move |_weak| cell.get());
 		let computed: i32 = @computed!(|| cell.use.get());
 		[let] distinct: i32 = @distinct!(|| cell.use.get());
 		[let] uncached: i32 = @computed_uncached!(|| computed.use.get());

@@ -118,8 +118,7 @@ impl<T: 'static + Send> Cell<T> for Sub {
 	}
 }
 
-//FIXME: Fix flourish to relax the `'static` bound on `F`.
-impl<T: 'static + Send, F: 'static + FnOnce(&SignalWeakDynCell<T, GlobalSignalsRuntime>) -> T>
+impl<T: 'static + Send, F: FnOnce(&SignalWeakDynCell<T, GlobalSignalsRuntime>) -> T>
 	CellCyclic<T, F> for Sub
 {
 	fn cell_cyclic(make_initial_value: F) -> Self::SignalArcDynCell {
