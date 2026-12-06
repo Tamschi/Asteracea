@@ -554,6 +554,7 @@ impl Component {
 							}}
 						}}
 
+						//TODO: Components shouldn't be an accumulation boundary!
 						let mut acc = <Self as {#root}::ContentParent<'r, {#(substrate)}>>::start_accumulation({#(body_size_hint)}, {#root}::reborrow(&mut ctx));
 						{#(render_proc)}
 						<Self as {#root}::ContentParent<'r, {#(substrate)}>>::finalize_accumulation(acc, {#root}::reborrow(&mut ctx))
