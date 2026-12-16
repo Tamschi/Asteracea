@@ -14,9 +14,12 @@ use loess_rust::{
 	},
 	vis::Visibility,
 };
-use proc_macro2::{Group, Span, TokenStream};
+use proc_macro2::{Span, TokenStream};
 
-use crate::components::component::statements::rust_blocks::{BracketBrace, ParenBrace};
+use crate::components::{
+	Context,
+	component::statements::rust_blocks::{BracketBrace, ParenBrace},
+};
 
 mod block;
 mod boxed;
@@ -61,7 +64,7 @@ trait StatementImpl {
 	fn hint_size(
 		&self,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		attrs: &[OuterAttribute],
 		tokens: &mut TokenStream,
@@ -70,7 +73,7 @@ trait StatementImpl {
 	fn boxed_emit(
 		self: Box<Self>,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -83,7 +86,7 @@ trait StatementImpl {
 	fn emit(
 		self,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -156,18 +159,18 @@ impl Statement {
 	pub fn hint_size(
 		&self,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		tokens: &mut TokenStream,
 	) {
 		self.stmt
-			.hint_size(root, substrate, content_parent, &self.attrs, tokens);
+			.hint_size(root, context, content_parent, &self.attrs, tokens);
 	}
 
 	pub fn emit(
 		self,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -183,7 +186,7 @@ impl Statement {
 
 		self.stmt.boxed_emit(
 			root,
-			substrate,
+			context,
 			content_parent,
 			&additional_field_attrs,
 			fields,

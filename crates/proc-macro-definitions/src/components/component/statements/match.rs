@@ -11,9 +11,12 @@ use loess_rust::{
 	},
 };
 use loess_rust_opaque::{Expression, ExpressionExceptStructExpression, Pattern};
-use proc_macro2::{Group, TokenStream};
+use proc_macro2::TokenStream;
 
-use crate::components::component::statements::{Statement, StatementImpl};
+use crate::components::{
+	Context,
+	component::statements::{Statement, StatementImpl},
+};
 
 grammar! {
 	pub struct BracketMatch: PeekFrom, PopFrom {
@@ -36,7 +39,7 @@ impl StatementImpl for BracketMatch {
 	fn hint_size(
 		&self,
 		root: &TokenStream,
-		_substrate: &Group,
+		_context: &Context,
 		_content_parent: &TokenStream,
 		_attrs: &[OuterAttribute],
 		tokens: &mut TokenStream,
@@ -47,7 +50,7 @@ impl StatementImpl for BracketMatch {
 	fn boxed_emit(
 		self: std::boxed::Box<Self>,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -58,7 +61,7 @@ impl StatementImpl for BracketMatch {
 	) {
 		self.emit(
 			root,
-			substrate,
+			context,
 			content_parent,
 			additional_field_attrs,
 			fields,
@@ -72,7 +75,7 @@ impl StatementImpl for BracketMatch {
 	fn emit(
 		self,
 		root: &TokenStream,
-		substrate: &Group,
+		context @ Context { substrate, .. }: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -121,7 +124,7 @@ impl StatementImpl for BracketMatch {
 									acc = <Self as {#root}::ContentParent<'r, {#(substrate)}>>::start_accumulation(
 										{#({
 											let mut tokens = TokenStream::new();
-											statement.hint_size(root, substrate, content_parent, &mut tokens);
+											statement.hint_size(root, context, content_parent, &mut tokens);
 											tokens
 										})},
 										{#root}::reborrow(&mut ctx),
@@ -130,7 +133,7 @@ impl StatementImpl for BracketMatch {
 										let mut render_proc = TokenStream::new();
 										statement.emit(
 											root,
-											substrate,
+											context,
 											content_parent,
 											&additional_field_attrs,
 											fields,

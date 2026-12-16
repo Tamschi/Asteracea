@@ -1,8 +1,11 @@
 use loess::grammar;
 use loess_rust::{attributes::OuterAttribute, ident::Identifier, lex::token::punct::Colon};
-use proc_macro2::{Group, TokenStream};
+use proc_macro2::TokenStream;
 
-use crate::components::component::statements::{StatementImpl, Storage};
+use crate::components::{
+	Context,
+	component::statements::{StatementImpl, Storage},
+};
 
 grammar! {
 	pub struct Box: PeekFrom, PopFrom {
@@ -16,19 +19,19 @@ impl StatementImpl for Box {
 	fn hint_size(
 		&self,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		attrs: &[OuterAttribute],
 		tokens: &mut TokenStream,
 	) {
 		self.statement
-			.hint_size(root, substrate, content_parent, attrs, tokens);
+			.hint_size(root, context, content_parent, attrs, tokens);
 	}
 
 	fn boxed_emit(
 		self: std::boxed::Box<Self>,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -39,7 +42,7 @@ impl StatementImpl for Box {
 	) {
 		self.emit(
 			root,
-			substrate,
+			context,
 			content_parent,
 			additional_field_attrs,
 			fields,
@@ -53,7 +56,7 @@ impl StatementImpl for Box {
 	fn emit(
 		self,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,

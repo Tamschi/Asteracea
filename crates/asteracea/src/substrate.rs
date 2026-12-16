@@ -15,6 +15,10 @@ pub trait Substrate {
 	type RenderErrorDefault<'r>;
 }
 
+pub trait DefaultStyles: Substrate {
+	type DefaultStyles;
+}
+
 pub mod let_statements;
 
 pub trait Accumulation<'r>: Substrate {

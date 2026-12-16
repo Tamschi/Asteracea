@@ -1,13 +1,15 @@
-use std::fmt;
+use std::{fmt, future::Future, pin::Pin};
 
 use asteracea::{
+	component::{Init, InitAsync, Render},
 	components,
+	styles::Style,
 	substrate::{
 		let_statements::{
 			Cell, CellCyclic, Computed, ComputedUncached, ComputedUncachedMut, Distinct,
 			SignalCellTypes, SignalTypes,
 		},
-		Accumulation, Context, Substrate, SubstrateOnRender,
+		Accumulation, Context, DefaultStyles, Substrate, SubstrateOnRender,
 	},
 	SizeHint,
 };
@@ -16,6 +18,7 @@ use flourish::{
 	SignalWeakDynCell,
 };
 use inherent_associated_types::associate;
+use pinned_init::{pin_data, pin_init_from_closure, try_pin_init, PinInit};
 
 pub struct Sub(!);
 
@@ -157,6 +160,7 @@ impl<T: 'static + Send, F: 'static + Send + FnMut() -> T> Distinct<T, F> for Sub
 impl Sub {
 	pub type div = Div;
 	pub type span = Span;
+	pub type button = Button;
 }
 
 components! {
@@ -164,4 +168,72 @@ components! {
 
 	pub Div => ;
 	pub Span => ;
+	pub Button => ;
+}
+
+impl DefaultStyles for Sub {
+	type DefaultStyles = SomeStyles;
+}
+
+pub struct SomeStyles(!);
+
+#[associate]
+impl SomeStyles {
+	pub type primary = Primary<!>;
+}
+
+pub struct Primary<C>(C);
+
+impl<'r, S: Substrate, C> Render<'r, S> for Primary<C>
+where
+	C: Render<'r, S>,
+{
+	type RenderArgsBuilder = C::RenderArgsBuilder;
+	type RenderArgs = C::RenderArgs;
+	type RenderContentBuilder = C::RenderContentBuilder;
+	type RenderContent = C::RenderContent;
+	type RenderT = C::RenderT;
+	type Error = C::Error;
+
+	fn render(
+		self: Pin<&'r mut Self>,
+		args: Self::RenderArgs,
+		content: Self::RenderContent,
+		ctx: <S as Substrate>::RenderContext<'r>,
+	) -> Result<Self::RenderT, Self::Error> {
+		C::render(
+			unsafe { Pin::new_unchecked(&mut Pin::into_inner_unchecked(self).0) },
+			args,
+			content,
+			ctx,
+		)
+	}
+}
+
+impl<'i: 'i, S: 'i + Substrate, C> Init<'i, S> for Primary<C>
+where
+	C: 'i + for<'i__> Init<'i__, S>,
+{
+	type InitArgsBuilder = <C as Init<'i, S>>::InitArgsBuilder;
+	type InitArgs = <C as Init<'i, S>>::InitArgs;
+	type Error = <C as Init<'i, S>>::Error;
+
+	fn init(
+		deps: &'i mut rhizome::Waypoint<'i, dyn rhizome::Repository>,
+		args: Self::InitArgs,
+		ctx: <S as Substrate>::InitContext<'i>,
+	) -> impl 'i + pinned_init::PinInit<Self, <Self as Init<'i, S>>::Error> {
+		unsafe {
+			pin_init_from_closure(|this: *mut Self| {
+				C::init(deps, args, ctx).__pinned_init(&raw mut (*this).0)
+			})
+		}
+	}
+}
+
+impl<'i, S: 'i + Substrate, C> Style<S, C> for Primary<!>
+where
+	C: Init<'i, S>,
+{
+	type Styled = Primary<C>;
 }

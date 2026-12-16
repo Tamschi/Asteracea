@@ -5,9 +5,9 @@ use loess_rust::{
 	lex::token::punct::{Colon, DotDot, Semi},
 };
 use loess_rust_opaque::Expression;
-use proc_macro2::{Group, TokenStream};
+use proc_macro2::TokenStream;
 
-use crate::components::component::statements::StatementImpl;
+use crate::components::{Context, component::statements::StatementImpl};
 
 grammar! {
 	pub struct Transclusion: PeekFrom, PopFrom {
@@ -21,7 +21,7 @@ impl StatementImpl for Transclusion {
 	fn hint_size(
 		&self,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		attrs: &[OuterAttribute],
 		tokens: &mut TokenStream,
@@ -32,7 +32,7 @@ impl StatementImpl for Transclusion {
 	fn boxed_emit(
 		self: Box<Self>,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -43,7 +43,7 @@ impl StatementImpl for Transclusion {
 	) {
 		self.emit(
 			root,
-			substrate,
+			context,
 			content_parent,
 			additional_field_attrs,
 			fields,
@@ -57,7 +57,7 @@ impl StatementImpl for Transclusion {
 	fn emit(
 		self,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,

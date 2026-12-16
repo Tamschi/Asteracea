@@ -1,8 +1,8 @@
 use loess::grammar;
 use loess_rust::{attributes::OuterAttribute, ident::Identifier, lex::token::punct::Colon};
-use proc_macro2::{Group, TokenStream};
+use proc_macro2::TokenStream;
 
-use crate::components::component::statements::StatementImpl;
+use crate::components::{Context, component::statements::StatementImpl};
 
 grammar! {
 	pub struct Semi: PeekFrom, PopFrom {
@@ -14,7 +14,7 @@ impl StatementImpl for Semi {
 	fn hint_size(
 		&self,
 		root: &TokenStream,
-		_substrate: &Group,
+		_context: &Context,
 		_content_parent: &TokenStream,
 		_attrs: &[OuterAttribute],
 		tokens: &mut TokenStream,
@@ -25,7 +25,7 @@ impl StatementImpl for Semi {
 	fn boxed_emit(
 		self: Box<Self>,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -36,7 +36,7 @@ impl StatementImpl for Semi {
 	) {
 		self.emit(
 			root,
-			substrate,
+			context,
 			content_parent,
 			additional_field_attrs,
 			fields,
@@ -50,7 +50,7 @@ impl StatementImpl for Semi {
 	fn emit(
 		self,
 		_root: &TokenStream,
-		_substrate: &Group,
+		_context: &Context,
 		_content_parent: &TokenStream,
 		_additional_field_attrs: &[&OuterAttribute],
 		_fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,

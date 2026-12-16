@@ -11,9 +11,12 @@ use loess_rust::{
 	},
 };
 use loess_rust_opaque::ExpressionExceptStructExpression;
-use proc_macro2::{Group, TokenStream};
+use proc_macro2::TokenStream;
 
-use crate::components::component::statements::{StatementImpl, block::Block};
+use crate::components::{
+	Context,
+	component::statements::{StatementImpl, block::Block},
+};
 
 grammar! {
 	pub enum If: PeekFrom, PopFrom {
@@ -40,21 +43,21 @@ impl StatementImpl for If {
 	fn hint_size(
 		&self,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		attrs: &[OuterAttribute],
 		tokens: &mut TokenStream,
 	) {
 		match self {
-			If::BracketIf(b) => b.hint_size(root, substrate, content_parent, attrs, tokens),
-			If::ParenIf(p) => p.hint_size(root, substrate, content_parent, attrs, tokens),
+			If::BracketIf(b) => b.hint_size(root, context, content_parent, attrs, tokens),
+			If::ParenIf(p) => p.hint_size(root, context, content_parent, attrs, tokens),
 		};
 	}
 
 	fn boxed_emit(
 		self: Box<Self>,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -65,7 +68,7 @@ impl StatementImpl for If {
 	) {
 		self.emit(
 			root,
-			substrate,
+			context,
 			content_parent,
 			additional_field_attrs,
 			fields,
@@ -79,7 +82,7 @@ impl StatementImpl for If {
 	fn emit(
 		self,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -91,7 +94,7 @@ impl StatementImpl for If {
 		match self {
 			If::BracketIf(b) => b.emit(
 				root,
-				substrate,
+				context,
 				content_parent,
 				additional_field_attrs,
 				fields,
@@ -102,7 +105,7 @@ impl StatementImpl for If {
 			),
 			If::ParenIf(p) => p.emit(
 				root,
-				substrate,
+				context,
 				content_parent,
 				additional_field_attrs,
 				fields,
@@ -119,7 +122,7 @@ impl StatementImpl for BracketIf {
 	fn hint_size(
 		&self,
 		root: &TokenStream,
-		_substrate: &Group,
+		_context: &Context,
 		_content_parent: &TokenStream,
 		_attrs: &[OuterAttribute],
 		tokens: &mut TokenStream,
@@ -131,7 +134,7 @@ impl StatementImpl for BracketIf {
 	fn boxed_emit(
 		self: std::boxed::Box<Self>,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -142,7 +145,7 @@ impl StatementImpl for BracketIf {
 	) {
 		self.emit(
 			root,
-			substrate,
+			context,
 			content_parent,
 			additional_field_attrs,
 			fields,
@@ -156,7 +159,7 @@ impl StatementImpl for BracketIf {
 	fn emit(
 		self,
 		root: &TokenStream,
-		substrate: &Group,
+		context @ Context { substrate, .. }: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -194,7 +197,7 @@ impl StatementImpl for BracketIf {
 						acc = <Self as {#root}::ContentParent<'r, {#(substrate)}>>::start_accumulation(
 							{#({
 								let mut tokens = TokenStream::new();
-								then.hint_size(root, substrate, content_parent, attrs, &mut tokens);
+								then.hint_size(root, context, content_parent, attrs, &mut tokens);
 								tokens
 							})},
 							{#root}::reborrow(&mut ctx),
@@ -203,7 +206,7 @@ impl StatementImpl for BracketIf {
 							let mut render_proc = TokenStream::new();
 							then.emit(
 								root,
-								substrate,
+								context,
 								content_parent,
 								&additional_field_attrs,
 								fields,
@@ -219,7 +222,7 @@ impl StatementImpl for BracketIf {
 							acc = <Self as {#root}::ContentParent<'r, {#(substrate)}>>::start_accumulation(
 								{#({
 									let mut tokens = TokenStream::new();
-									else_block.hint_size(root, substrate, content_parent, attrs, &mut tokens);
+									else_block.hint_size(root, context, content_parent, attrs, &mut tokens);
 									tokens
 								})},
 								{#root}::reborrow(&mut ctx),
@@ -228,7 +231,7 @@ impl StatementImpl for BracketIf {
 								let mut render_proc = TokenStream::new();
 								else_block.emit(
 									root,
-									substrate,
+									context,
 									content_parent,
 									&additional_field_attrs,
 									fields,
@@ -260,7 +263,7 @@ impl StatementImpl for ParenIf {
 	fn hint_size(
 		&self,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		attrs: &[OuterAttribute],
 		tokens: &mut TokenStream,
@@ -271,7 +274,7 @@ impl StatementImpl for ParenIf {
 	fn boxed_emit(
 		self: Box<Self>,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -282,7 +285,7 @@ impl StatementImpl for ParenIf {
 	) {
 		self.emit(
 			root,
-			substrate,
+			context,
 			content_parent,
 			additional_field_attrs,
 			fields,
@@ -296,7 +299,7 @@ impl StatementImpl for ParenIf {
 	fn emit(
 		self,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,

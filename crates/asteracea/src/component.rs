@@ -69,7 +69,7 @@ use crate::{
 /// brackets will insert the statement verbatim in both functions.
 pub use crate::__::let_macros::value as let_statements;
 
-pub trait Init<'i, 'r, S: Substrate>: Render<'r, S> {
+pub trait Init<'i, S: Substrate> {
 	type InitArgsBuilder: Default;
 	type InitArgs;
 	type Error;
@@ -78,10 +78,10 @@ pub trait Init<'i, 'r, S: Substrate>: Render<'r, S> {
 		deps: &'i mut Waypoint<'i, dyn Repository>,
 		args: Self::InitArgs,
 		ctx: S::InitContext<'i>,
-	) -> impl 'i + PinInit<Self, <Self as Init<'i, 'r, S>>::Error>;
+	) -> impl 'i + PinInit<Self, <Self as Init<'i, S>>::Error>;
 }
 
-pub trait InitAsync<'i, 'r, S: Substrate>: Render<'r, S> {
+pub trait InitAsync<'i, S: Substrate> {
 	type InitArgsBuilder: Default;
 	type InitArgs;
 	type Error;
@@ -90,7 +90,7 @@ pub trait InitAsync<'i, 'r, S: Substrate>: Render<'r, S> {
 		deps: &'i mut Waypoint<'i, dyn Repository>,
 		args: Self::InitArgs,
 		ctx: S::InitContext<'i>,
-	) -> impl 'i + Future<Output = impl 'i + PinInit<Self, <Self as InitAsync<'i, 'r, S>>::Error>>;
+	) -> impl 'i + Future<Output = impl 'i + PinInit<Self, <Self as InitAsync<'i, S>>::Error>>;
 }
 
 pub trait Render<'r, S: Substrate> {

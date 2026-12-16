@@ -3,9 +3,12 @@ use loess::{
 	scaffold::{CurlyBraces, Optimistic},
 };
 use loess_rust::{attributes::OuterAttribute, ident::Identifier, lex::token::punct::Colon};
-use proc_macro2::{Group, Ident, Span, TokenStream};
+use proc_macro2::{Ident, Span, TokenStream};
 
-use crate::components::component::statements::{Statement, StatementImpl};
+use crate::components::{
+	Context,
+	component::statements::{Statement, StatementImpl},
+};
 
 grammar! {
 	pub struct Block: PeekFrom, PopFrom {
@@ -17,7 +20,7 @@ impl StatementImpl for Block {
 	fn hint_size(
 		&self,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		_attrs: &[OuterAttribute], //TODO: Account for `cfg`s.
 		tokens: &mut TokenStream,
@@ -28,13 +31,13 @@ impl StatementImpl for Block {
 				(
 					{#({
 						let mut tokens = TokenStream::new();
-						first.hint_size(root, substrate, content_parent, &mut tokens);
+						first.hint_size(root, context, content_parent, &mut tokens);
 						tokens
 					})}
 					{#for stmt in statements {
 						+ {#({
 							let mut tokens = TokenStream::new();
-							stmt.hint_size(root, substrate, content_parent, &mut tokens);
+							stmt.hint_size(root, context, content_parent, &mut tokens);
 							tokens
 						})}
 					}}
@@ -48,7 +51,7 @@ impl StatementImpl for Block {
 	fn boxed_emit(
 		self: std::boxed::Box<Self>,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -59,7 +62,7 @@ impl StatementImpl for Block {
 	) {
 		self.emit(
 			root,
-			substrate,
+			context,
 			content_parent,
 			additional_field_attrs,
 			fields,
@@ -73,7 +76,7 @@ impl StatementImpl for Block {
 	fn emit(
 		self,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -94,7 +97,7 @@ impl StatementImpl for Block {
 		for statement in contents {
 			statement.emit(
 				root,
-				substrate,
+				context,
 				content_parent,
 				&additional_field_attrs,
 				fields,

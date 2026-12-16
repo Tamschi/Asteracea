@@ -5,9 +5,12 @@ use loess_rust::{
 	lex::{keywords::While, token::punct::Colon},
 };
 use loess_rust_opaque::ExpressionExceptStructExpression;
-use proc_macro2::{Group, TokenStream};
+use proc_macro2::TokenStream;
 
-use crate::components::component::statements::{StatementImpl, block::Block};
+use crate::components::{
+	Context,
+	component::statements::{StatementImpl, block::Block},
+};
 
 grammar! {
 	pub struct BracketWhile: PeekFrom, PopFrom {
@@ -21,7 +24,7 @@ impl StatementImpl for BracketWhile {
 	fn hint_size(
 		&self,
 		root: &TokenStream,
-		_substrate: &Group,
+		_context: &Context,
 		_content_parent: &TokenStream,
 		_attrs: &[OuterAttribute],
 		tokens: &mut TokenStream,
@@ -32,7 +35,7 @@ impl StatementImpl for BracketWhile {
 	fn boxed_emit(
 		self: std::boxed::Box<Self>,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -43,7 +46,7 @@ impl StatementImpl for BracketWhile {
 	) {
 		self.emit(
 			root,
-			substrate,
+			context,
 			content_parent,
 			additional_field_attrs,
 			fields,
@@ -57,7 +60,7 @@ impl StatementImpl for BracketWhile {
 	fn emit(
 		self,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -83,15 +86,15 @@ impl StatementImpl for BracketWhile {
 
 		quote_into_mixed_site!(span.join(), root, render_proc, {
 			{#for attr in attrs { {#(attr)} }}
-			<{#(content_parent)} as {#root}::ContentParentOf<'_, {#(substrate)}, _>>::on_rendered(
+			<{#(content_parent)} as {#root}::ContentParentOf<'_, {#(&context.substrate)}, _>>::on_rendered(
 				&mut acc,
 				{
-					let mut acc = <Self as {#root}::ContentParent<'r, {#(substrate)}>>::start_accumulation({#root}::SizeHint::UNKNOWN, {#root}::reborrow(&mut ctx));
+					let mut acc = <Self as {#root}::ContentParent<'r, {#(&context.substrate)}>>::start_accumulation({#root}::SizeHint::UNKNOWN, {#root}::reborrow(&mut ctx));
 					{#(r#while, expression, {
 						let mut render_proc = TokenStream::new();
 						block.emit(
 							root,
-							substrate,
+							context,
 							content_parent,
 							&additional_field_attrs,
 							fields,
@@ -102,7 +105,7 @@ impl StatementImpl for BracketWhile {
 						);
 						render_proc
 					})}
-					<Self as {#root}::ContentParent<'r, {#(substrate)}>>::finalize_accumulation(acc, {#root}::reborrow(&mut ctx))?
+					<Self as {#root}::ContentParent<'r, {#(&context.substrate)}>>::finalize_accumulation(acc, {#root}::reborrow(&mut ctx))?
 				},
 				{#root}::reborrow(&mut ctx),
 			)?;

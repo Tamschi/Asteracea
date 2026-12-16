@@ -11,11 +11,12 @@ use loess_rust::{
 	},
 	vis::Visibility,
 };
-use proc_macro2::{Group, Ident, Span, TokenStream, TokenTree};
+use proc_macro2::{Ident, Span, TokenStream, TokenTree};
 use statements::Statement;
 
-use crate::components::component::args::{
-	InitArg, InitArgs, InitDep, RenderArg, RenderArgs, SlotArgs,
+use crate::components::{
+	Context,
+	component::args::{InitArg, InitArgs, InitDep, RenderArg, RenderArgs, SlotArgs},
 };
 
 pub mod args;
@@ -41,7 +42,7 @@ impl Component {
 		self,
 		root: &TokenStream,
 		tokens: &mut impl Extend<TokenTree>,
-		substrate: &Group,
+		context @ Context { substrate, .. }: &Context,
 		substrate_where: &Option<(Where, TokenStream)>,
 	) {
 		let Self {
@@ -118,10 +119,10 @@ impl Component {
 			.into_iter()
 			.collect();
 
-		body.hint_size(root, substrate, &content_parent, &mut body_size_hint);
+		body.hint_size(root, context, &content_parent, &mut body_size_hint);
 		body.emit(
 			root,
-			substrate,
+			context,
 			&content_parent,
 			&[],
 			&mut fields,
@@ -331,25 +332,24 @@ impl Component {
 					/// Synchronously initialised.
 					impl<
 						'i,
-						'r,
 						{#if substrate_where.is_some() { {#(substrate)}, }}
-					> {#root}::Init<'i, 'r, {#(substrate)}> for {#(&name)} {#(substrate_where)} {
+					> {#root}::Init<'i, {#(substrate)}> for {#(&name)} {#(substrate_where)} {
 						type InitArgsBuilder = {#(name_init_args_builder_type)};
 						type InitArgs = {#(&name_init_args_type)};
 						type Error = <{#(substrate)} as {#root}::Substrate>::InitErrorDefault<'i>;
 
 						fn {#(init)}(
 							deps: &'i mut {#root}::Waypoint<'i, dyn {#root}::Repository>,
-							args: <Self as {#root}::Init<'i, 'r, {#(substrate)}>>::InitArgs,
+							args: <Self as {#root}::Init<'i, {#(substrate)}>>::InitArgs,
 							mut ctx: <{#(substrate)} as {#root}::Substrate>::InitContext<'i>,
 						) -> impl 'i + {#root}::PinInit<
 							Self,
-							<Self as {#root}::Init<'i, 'r, {#(substrate)}>>::Error,
+							<Self as {#root}::Init<'i, {#(substrate)}>>::Error,
 						> {#located_at(fat_arrow.eq.span().join(fat_arrow.gt.span()).unwrap_or_else(|| fat_arrow.eq.span())){
 							{
 								let init = move |this: *mut Self| -> {#root}::core::result::Result<
 									(),
-									<Self as {#root}::Init<'i, 'r, {#(substrate)}>>::Error,
+									<Self as {#root}::Init<'i, {#(substrate)}>>::Error,
 								> {
 									{#if let Some(Parentheses{span, contents}) = &init_args {
 										{#if contents.args.pairs().next().is_some() {

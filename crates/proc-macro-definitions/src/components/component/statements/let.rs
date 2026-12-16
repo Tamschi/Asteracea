@@ -11,9 +11,9 @@ use loess_rust::{
 	},
 };
 use loess_rust_opaque::Type;
-use proc_macro2::{Group, Ident, Span, TokenStream, TokenTree};
+use proc_macro2::{Ident, Span, TokenStream, TokenTree};
 
-use crate::components::component::statements::StatementImpl;
+use crate::components::{Context, component::statements::StatementImpl};
 
 grammar! {
 	pub struct Let: PeekFrom, PopFrom {
@@ -67,7 +67,7 @@ impl StatementImpl for Let {
 	fn hint_size(
 		&self,
 		root: &TokenStream,
-		_substrate: &Group,
+		_context: &Context,
 		_content_parent: &TokenStream,
 		_attrs: &[OuterAttribute],
 		tokens: &mut TokenStream,
@@ -78,7 +78,7 @@ impl StatementImpl for Let {
 	fn boxed_emit(
 		self: Box<Self>,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -89,7 +89,7 @@ impl StatementImpl for Let {
 	) {
 		self.emit(
 			root,
-			substrate,
+			context,
 			content_parent,
 			additional_field_attrs,
 			fields,
@@ -103,7 +103,7 @@ impl StatementImpl for Let {
 	fn emit(
 		self,
 		root: &TokenStream,
-		substrate: &Group,
+		context @ Context { substrate, .. }: &Context,
 		_content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,

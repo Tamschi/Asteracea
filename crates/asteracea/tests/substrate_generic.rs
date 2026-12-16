@@ -1,5 +1,3 @@
-use std::fmt::Arguments;
-
 use asteracea::{components, substrate::bounds::Projects};
 
 components! {
@@ -7,7 +5,7 @@ components! {
 		//TODO: Should this require `IsSubstrate`?
 		where S: 'static
 			+ Projects<&'static str>
-			+ Projects<Arguments<'r>>
+			//TODO: Fixme (without 'r): + Projects<std::fmt::Arguments<'r>>
 	]
 
 	pub Hello => "Hello, world!";

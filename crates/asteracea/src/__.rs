@@ -42,12 +42,13 @@ pub use asteracea_proc_macro_definitions::{components, extract_dot_use};
 
 pub use crate::{
 	component::{ContentParent, ContentParentOf, Init, InitAsync, Render},
+	styles::{Style, Styles},
 	substrate::{
 		let_statements::{
 			Cell, CellCyclic, Computed, ComputedUncached, ComputedUncachedMut, Distinct,
 			SignalCellTypes, SignalTypes,
 		},
-		Accumulation, Context, Substrate, SubstrateOnRender,
+		Accumulation, Context, DefaultStyles, Substrate, SubstrateOnRender,
 	},
 	SizeHint,
 };

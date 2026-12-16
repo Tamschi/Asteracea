@@ -11,9 +11,12 @@ use loess_rust::{
 	},
 };
 use loess_rust_opaque::{ExpressionExceptStructExpression, Pattern};
-use proc_macro2::{Group, TokenStream};
+use proc_macro2::TokenStream;
 
-use crate::components::component::statements::{StatementImpl, block::Block};
+use crate::components::{
+	Context,
+	component::statements::{StatementImpl, block::Block},
+};
 
 grammar! {
 	pub struct BracketFor: PeekFrom, PopFrom {
@@ -45,7 +48,7 @@ impl StatementImpl for BracketFor {
 	fn hint_size(
 		&self,
 		root: &TokenStream,
-		_substrate: &Group,
+		_context: &Context,
 		_content_parent: &TokenStream,
 		_attrs: &[OuterAttribute],
 		tokens: &mut TokenStream,
@@ -56,7 +59,7 @@ impl StatementImpl for BracketFor {
 	fn boxed_emit(
 		self: std::boxed::Box<Self>,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -67,7 +70,7 @@ impl StatementImpl for BracketFor {
 	) {
 		self.emit(
 			root,
-			substrate,
+			context,
 			content_parent,
 			additional_field_attrs,
 			fields,
@@ -81,7 +84,7 @@ impl StatementImpl for BracketFor {
 	fn emit(
 		self,
 		root: &TokenStream,
-		substrate: &Group,
+		context @ Context { substrate, .. }: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -117,7 +120,7 @@ impl StatementImpl for BracketFor {
 						let mut render_proc = TokenStream::new();
 						block.emit(
 							root,
-							substrate,
+							context,
 							content_parent,
 							&additional_field_attrs,
 							fields,
@@ -140,7 +143,7 @@ impl StatementImpl for ParenFor {
 	fn hint_size(
 		&self,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		attrs: &[OuterAttribute],
 		tokens: &mut TokenStream,
@@ -151,7 +154,7 @@ impl StatementImpl for ParenFor {
 	fn boxed_emit(
 		self: Box<Self>,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -162,7 +165,7 @@ impl StatementImpl for ParenFor {
 	) {
 		self.emit(
 			root,
-			substrate,
+			context,
 			content_parent,
 			additional_field_attrs,
 			fields,
@@ -176,7 +179,7 @@ impl StatementImpl for ParenFor {
 	fn emit(
 		self,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -193,7 +196,7 @@ impl StatementImpl for CachedFor {
 	fn hint_size(
 		&self,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		attrs: &[OuterAttribute],
 		tokens: &mut TokenStream,
@@ -204,7 +207,7 @@ impl StatementImpl for CachedFor {
 	fn boxed_emit(
 		self: Box<Self>,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -215,7 +218,7 @@ impl StatementImpl for CachedFor {
 	) {
 		self.emit(
 			root,
-			substrate,
+			context,
 			content_parent,
 			additional_field_attrs,
 			fields,
@@ -229,7 +232,7 @@ impl StatementImpl for CachedFor {
 	fn emit(
 		self,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,

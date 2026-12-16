@@ -48,6 +48,7 @@ pub use lignin;
 pub use try_lazy_init;
 
 pub mod component;
+pub mod styles;
 pub mod substrate;
 
 //pub mod components; //TODO

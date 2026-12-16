@@ -1,8 +1,8 @@
 use std::ops::ControlFlow::Continue;
 
 use loess::{
-	Errors, Input, IntoTokens, PopFrom, SimpleSpanned, grammar, quote_into_mixed_site,
-	scaffold::{CurlyBraces, Optimistic, Parentheses, SquareBrackets},
+	Errors, Input, IntoTokens, PeekFrom, PopFrom, SimpleSpanned, grammar, quote_into_mixed_site,
+	scaffold::{CurlyBraces, Greedy, Optimistic, Parentheses, SquareBrackets},
 };
 use loess_rust::{
 	attributes::OuterAttribute,
@@ -13,15 +13,16 @@ use loess_rust::{
 	},
 };
 use loess_rust_opaque::Type;
-use proc_macro2::{Group, Ident, Span, TokenStream};
+use proc_macro2::{Ident, Span, TokenStream, TokenTree};
 
-use crate::components::component::statements::StatementImpl;
+use crate::components::{Context, component::statements::StatementImpl};
 
 use super::{Statement, Storage};
 
 grammar! {
 	pub struct Child: PopFrom {
 		pub r#type: Type,
+		pub styles: Greedy<Vec<Style>>,
 		pub new_args: Option<Parentheses>,
 		pub dot_await: Option<(Dot, Await)>,
 		pub render_args: Option<SquareBrackets>,
@@ -29,10 +30,24 @@ grammar! {
 		pub children: ChildChildren,
 	}
 
+	pub struct Style: PopFrom {
+		pub dot: Dot,
+		pub r#type: Type,
+	}
+
 	pub enum ChildChildren: PopFrom {
 		Void(Semi),
 		Braces(CurlyBraces<Optimistic<Vec<Statement>>>), //TODO: Named slots.
 	} else "Expected `;` or `{`.";
+}
+
+impl PeekFrom for Style {
+	fn peek_from(input: &Input) -> bool {
+		input.peek(|[dot, ident], _| {
+			matches!(dot, TokenTree::Punct(punct) if punct.as_char() == '.')
+				&& matches!(ident, TokenTree::Ident(ident) if ident.to_string() != "await")
+		})
+	}
 }
 
 impl ChildChildren {
@@ -48,8 +63,8 @@ impl StatementImpl for Child {
 	fn hint_size(
 		&self,
 		root: &TokenStream,
-		substrate: &Group,
-		content_parent: &TokenStream,
+		_context: &Context,
+		_content_parent: &TokenStream,
 		attrs: &[OuterAttribute],
 		tokens: &mut TokenStream,
 	) {
@@ -59,7 +74,7 @@ impl StatementImpl for Child {
 	fn boxed_emit(
 		self: Box<Self>,
 		root: &TokenStream,
-		substrate: &Group,
+		context: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -70,7 +85,7 @@ impl StatementImpl for Child {
 	) {
 		self.emit(
 			root,
-			substrate,
+			context,
 			content_parent,
 			additional_field_attrs,
 			fields,
@@ -84,7 +99,10 @@ impl StatementImpl for Child {
 	fn emit(
 		self,
 		root: &TokenStream,
-		substrate: &Group,
+		Context {
+			substrate,
+			styles: style_system,
+		}: &Context,
 		content_parent: &TokenStream,
 		additional_field_attrs: &[&OuterAttribute],
 		fields: &mut Vec<(Vec<OuterAttribute>, Identifier, Colon, TokenStream)>,
@@ -95,6 +113,7 @@ impl StatementImpl for Child {
 	) {
 		let Child {
 			r#type,
+			styles,
 			new_args,
 			dot_await,
 			render_args,
@@ -102,7 +121,7 @@ impl StatementImpl for Child {
 			children,
 		} = self;
 
-		let (r#type, span) = (|| {
+		let (mut r#type, span) = (|| {
 			let mut tokens = TokenStream::new();
 			r#type.into_tokens(root, &mut tokens);
 			let mut input = Input {
@@ -116,9 +135,15 @@ impl StatementImpl for Child {
 						Identifier::peek_pop_from(&mut input, &mut Errors::new())
 				{
 					let mut tokens = TokenStream::new();
-					quote_into_mixed_site!(identifier.span(), root, &mut tokens, {
-						{#root}::Associated!({#(substrate)}[{#(identifier)}])
-					});
+					if let Some(first) = identifier.0.to_string().chars().next()
+						&& first.is_lowercase()
+					{
+						quote_into_mixed_site!(identifier.span(), root, &mut tokens, {
+							{#root}::Associated!({#(substrate)}[{#(identifier)}])
+						});
+					} else {
+						identifier.into_tokens(root, &mut tokens);
+					}
 					tokens
 				} else {
 					input.tokens.into_iter().collect()
@@ -126,6 +151,49 @@ impl StatementImpl for Child {
 				span,
 			)
 		})();
+
+		for Style {
+			dot,
+			r#type: type_inner,
+		} in styles
+		{
+			r#type = {
+				//TODO
+				let mut tokens = TokenStream::new();
+				let mut input = {
+					let mut tokens = TokenStream::new();
+					type_inner.into_tokens(root, &mut tokens);
+					Input {
+						tokens: tokens.into_iter().collect(),
+						end: Span::mixed_site(),
+					}
+				};
+				if input.len() == 1
+					&& let Continue(Some(identifier)) =
+						Identifier::peek_pop_from(&mut input, &mut Errors::new())
+				{
+					if let Some(first) = identifier.0.to_string().chars().next()
+						&& first.is_lowercase()
+					{
+						quote_into_mixed_site!(dot.dot.span(), root, &mut tokens, {
+							<{#root}::Associated!({#(style_system)}[{#(identifier)}])
+								as {#root}::Style<{#(substrate)}, {#(r#type)}>
+							>::Styled
+						});
+					} else {
+						quote_into_mixed_site!(dot.dot.span(), root, &mut tokens, {
+							<{#(identifier)} as {#root}::Style<{#(substrate)}, {#(r#type)}>>::Styled
+						})
+					}
+				} else {
+					let type_inner = input.tokens.into_iter().collect::<TokenStream>();
+					quote_into_mixed_site!(dot.dot.span(), root, &mut tokens, {
+						<{#(type_inner)} as {#root}::Style<{#(substrate)}, {#(r#type)}>>::Styled
+					})
+				}
+				tokens
+			};
+		}
 
 		let field_name = Ident::new(
 			&format!("__Asteracea__child_{}", fields.len()),
@@ -146,7 +214,7 @@ impl StatementImpl for Child {
 				InitAsync
 			} else {
 				Init
-			}}<'_, 'r, {#(substrate)}>>
+			}}<'_, {#(substrate)}>>
 		});
 		let as_init = as_init;
 		let mut as_render = TokenStream::new();

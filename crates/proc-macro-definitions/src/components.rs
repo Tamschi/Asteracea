@@ -6,6 +6,7 @@ use std::{
 use component::Component;
 use loess::{
 	Error, ErrorPriority, Errors, HandledPanic, Input, IntoTokens, PopFrom, grammar, parse_once,
+	quote_into_mixed_site,
 	scaffold::{SquareBrackets, UpTo},
 };
 use loess_rust::lex::{
@@ -14,7 +15,7 @@ use loess_rust::lex::{
 };
 use proc_macro2::{Group, Span, TokenStream};
 
-use crate::lex::Substrate;
+use crate::lex::{Styles, Substrate};
 
 pub fn components(input: TokenStream) -> TokenStream {
 	let mut input = Input {
@@ -63,6 +64,31 @@ pub fn components(input: TokenStream) -> TokenStream {
 		}
 	};
 
+	let styles = match parse_once(&mut input, &mut errors) {
+		Continue(Some(Some((
+			Pound { .. },
+			Not { .. },
+			SquareBrackets {
+				contents: (Styles(_), Eq { .. }, styles @ TokenStream { .. }),
+				..
+			},
+		)))) => {
+			// Wrapping this here *might* result in better errors somewhere.
+			Group::new(proc_macro2::Delimiter::None, styles)
+		}
+		Continue(Some(None)) => {
+			let mut tokens = TokenStream::new();
+			quote_into_mixed_site!(substrate.span(), &root, &mut tokens, {
+				<{#(&substrate)} as {#root}::DefaultStyles>::DefaultStyles
+			});
+			Group::new(proc_macro2::Delimiter::None, tokens)
+		}
+		Continue(None) => unreachable!(),
+		_ => return errors.collect_tokens(&TokenStream::new()),
+	};
+
+	let context = Context { substrate, styles };
+
 	let mut components: Vec<Component> = vec![];
 	'panic_to_error: {
 		match catch_unwind(AssertUnwindSafe(|| {
@@ -107,9 +133,14 @@ pub fn components(input: TokenStream) -> TokenStream {
 
 	let mut output = errors.collect_tokens(&root);
 	for component in components {
-		component.emit(&root, &mut output, &substrate, &substrate_where);
+		component.emit(&root, &mut output, &context, &substrate_where);
 	}
 	output
 }
 
 mod component;
+
+struct Context {
+	substrate: Group,
+	styles: Group,
+}
