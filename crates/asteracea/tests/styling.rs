@@ -1,4 +1,4 @@
-use std::marker::PhantomData;
+use std::{marker::PhantomData, pin::Pin};
 
 use asteracea::{
 	component::{Init, Render},
@@ -47,7 +47,13 @@ impl Styles {
 	pub type big = Big<!, !>;
 }
 
-#[repr(transparent)]
+impl<'i, S: 'i + Substrate, C> Style<S, C> for Big<!, !>
+where
+	C: Init<'i, S>,
+{
+	type Styled = Big<C, S>;
+}
+
 pub struct Big<C, S>(C, PhantomData<S>);
 
 impl<C, S: Substrate> Styled for Big<C, S> {
@@ -64,11 +70,15 @@ impl<C, S: Substrate> Styled for Big<C, S> {
 		Self::Wrapped: 'i + Init<'i, S>,
 		S: 'i,
 	{
-		unsafe { pin_init_from_closure(|_this| unimplemented!()) }
+		unsafe {
+			pin_init_from_closure(|this: *mut Self| {
+				C::init(deps, args, ctx).__pinned_init(&raw mut (*this).0)
+			})
+		}
 	}
 
 	fn render<'r>(
-		self: std::pin::Pin<&'r mut Self>,
+		self: Pin<&'r mut Self>,
 		args: <Self::Wrapped as Render<'r, S>>::RenderArgs,
 		content: <Self::Wrapped as Render<'r, S>>::RenderContent,
 		ctx: <S as Substrate>::RenderContext<'r>,
@@ -78,13 +88,7 @@ impl<C, S: Substrate> Styled for Big<C, S> {
 		Self::Wrapped: 'r + Render<'r, S>,
 		S: 'r,
 	{
-		unimplemented!()
+		unsafe { Pin::new_unchecked(&mut Pin::into_inner_unchecked(self).0) }
+			.render(args, content, ctx)
 	}
-}
-
-impl<'i, S: 'i + Substrate, C> Style<S, C> for Big<!, !>
-where
-	C: Init<'i, S>,
-{
-	type Styled = Big<C, S>;
 }

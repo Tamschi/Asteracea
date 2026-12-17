@@ -1,7 +1,7 @@
-use std::{fmt, future::Future, marker::PhantomData, pin::Pin};
+use std::{fmt, marker::PhantomData, pin::Pin};
 
 use asteracea::{
-	component::{Init, InitAsync, Render},
+	component::{Init, Render},
 	components,
 	styles::{Style, Styled},
 	substrate::{
@@ -18,7 +18,7 @@ use flourish::{
 	SignalWeakDynCell,
 };
 use inherent_associated_types::associate;
-use pinned_init::{pin_data, pin_init_from_closure, try_pin_init, PinInit};
+use pinned_init::{pin_init_from_closure, PinInit};
 
 pub struct Sub(!);
 
@@ -216,12 +216,8 @@ impl<C, S: Substrate> Styled for Primary<C, S> {
 		Self::Wrapped: 'r + Render<'r, S>,
 		S: 'r,
 	{
-		C::render(
-			unsafe { Pin::new_unchecked(&mut Pin::into_inner_unchecked(self).0) },
-			args,
-			content,
-			ctx,
-		)
+		unsafe { Pin::new_unchecked(&mut Pin::into_inner_unchecked(self).0) }
+			.render(args, content, ctx)
 	}
 }
 
