@@ -1,9 +1,9 @@
-use std::pin::Pin;
+use std::marker::PhantomData;
 
 use asteracea::{
 	component::{Init, Render},
 	components,
-	styles::Style,
+	styles::{Style, Styled},
 	substrate::Substrate,
 };
 use inherent_associated_types::associate;
@@ -15,8 +15,8 @@ components! {
 	#![substrate = _sub::Sub]
 
 	pub Test => button.primary;
-	pub Test2 => button.Big<!>;
-	pub Test3 => button.primary.Big<!>;
+	pub Test2 => button.Big<!, !>;
+	pub Test3 => button.primary.Big<!, !>;
 }
 
 components! {
@@ -44,61 +44,47 @@ struct Styles(!);
 
 #[associate]
 impl Styles {
-	pub type big = Big<!>;
+	pub type big = Big<!, !>;
 }
 
-pub struct Big<C>(C);
+#[repr(transparent)]
+pub struct Big<C, S>(C, PhantomData<S>);
 
-impl<'r, S: Substrate, C> Render<'r, S> for Big<C>
-where
-	C: Render<'r, S>,
-{
-	type RenderArgsBuilder = C::RenderArgsBuilder;
-	type RenderArgs = C::RenderArgs;
-	type RenderContentBuilder = C::RenderContentBuilder;
-	type RenderContent = C::RenderContent;
-	type RenderT = C::RenderT;
-	type Error = C::Error;
+impl<C, S: Substrate> Styled for Big<C, S> {
+	type Substrate = S;
+	type Wrapped = C;
 
-	fn render(
-		self: Pin<&'r mut Self>,
-		args: Self::RenderArgs,
-		content: Self::RenderContent,
-		ctx: <S as Substrate>::RenderContext<'r>,
-	) -> Result<Self::RenderT, Self::Error> {
-		C::render(
-			unsafe { Pin::new_unchecked(&mut Pin::into_inner_unchecked(self).0) },
-			args,
-			content,
-			ctx,
-		)
-	}
-}
-
-impl<'i: 'i, S: 'i + Substrate, C> Init<'i, S> for Big<C>
-where
-	C: 'i + for<'i__> Init<'i__, S>,
-{
-	type InitArgsBuilder = <C as Init<'i, S>>::InitArgsBuilder;
-	type InitArgs = <C as Init<'i, S>>::InitArgs;
-	type Error = <C as Init<'i, S>>::Error;
-
-	fn init(
+	fn init<'i>(
 		deps: &'i mut rhizome::Waypoint<'i, dyn rhizome::Repository>,
-		args: Self::InitArgs,
+		args: <Self::Wrapped as Init<'i, S>>::InitArgs,
 		ctx: <S as Substrate>::InitContext<'i>,
-	) -> impl 'i + pinned_init::PinInit<Self, <Self as Init<'i, S>>::Error> {
-		unsafe {
-			pin_init_from_closure(|this: *mut Self| {
-				C::init(deps, args, ctx).__pinned_init(&raw mut (*this).0)
-			})
-		}
+	) -> impl 'i + PinInit<Self, <Self::Wrapped as Init<'i, S>>::Error>
+	where
+		Self: 'i,
+		Self::Wrapped: 'i + Init<'i, S>,
+		S: 'i,
+	{
+		unsafe { pin_init_from_closure(|_this| unimplemented!()) }
+	}
+
+	fn render<'r>(
+		self: std::pin::Pin<&'r mut Self>,
+		args: <Self::Wrapped as Render<'r, S>>::RenderArgs,
+		content: <Self::Wrapped as Render<'r, S>>::RenderContent,
+		ctx: <S as Substrate>::RenderContext<'r>,
+	) -> Result<<Self::Wrapped as Render<'r, S>>::RenderT, <Self::Wrapped as Render<'r, S>>::Error>
+	where
+		Self: 'r,
+		Self::Wrapped: 'r + Render<'r, S>,
+		S: 'r,
+	{
+		unimplemented!()
 	}
 }
 
-impl<'i, S: 'i + Substrate, C> Style<S, C> for Big<!>
+impl<'i, S: 'i + Substrate, C> Style<S, C> for Big<!, !>
 where
 	C: Init<'i, S>,
 {
-	type Styled = Big<C>;
+	type Styled = Big<C, S>;
 }
